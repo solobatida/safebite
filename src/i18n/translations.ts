@@ -140,7 +140,21 @@ type Keys =
   | 'nutritionFiber'
   | 'nutritionHighSugar'
   | 'nutritionHighCarbs'
-  | 'nutritionDiabetesNote';
+  | 'nutritionDiabetesNote'
+  | 'fodmapTitle'
+  | 'fodmapHint'
+  | 'fodmapLactose'
+  | 'fodmapFructose'
+  | 'fodmapFructans'
+  | 'fodmapGos'
+  | 'fodmapSorbitol'
+  | 'fodmapMannitol'
+  | 'fodmapHigh'
+  | 'fodmapModerate'
+  | 'fodmapLow'
+  | 'fodmapNotDetected'
+  | 'fodmapUnknown'
+  | 'fodmapDisclaimer';
 
 const en: Record<Keys, string> = {
   slogan: 'Scan. Smile. Bite.',
@@ -288,6 +302,21 @@ const en: Record<Keys, string> = {
   nutritionHighSugar: 'High in sugars — take care if you monitor blood glucose.',
   nutritionHighCarbs: 'High in carbohydrates — useful to know for diabetes meal planning.',
   nutritionDiabetesNote: 'Informational only. Not medical advice for diabetes.',
+  fodmapTitle: 'FODMAP',
+  fodmapHint: 'Heuristic load cues from the label — not lab grams per serve.',
+  fodmapLactose: 'Lactose',
+  fodmapFructose: 'Fructose',
+  fodmapFructans: 'Fructans',
+  fodmapGos: 'GOS',
+  fodmapSorbitol: 'Sorbitol / polyols',
+  fodmapMannitol: 'Mannitol',
+  fodmapHigh: 'High',
+  fodmapModerate: 'Moderate',
+  fodmapLow: 'Low',
+  fodmapNotDetected: 'Not detected',
+  fodmapUnknown: 'Unknown',
+  fodmapDisclaimer:
+    'Heuristic only — not Monash lab values. Always check your tolerance and clinical advice.',
 };
 
 const es: Record<Keys, string> = {
@@ -436,6 +465,21 @@ const es: Record<Keys, string> = {
   nutritionHighSugar: 'Alto en azúcares — atención si controlas la glucosa.',
   nutritionHighCarbs: 'Alto en hidratos — útil si planificas comidas con diabetes.',
   nutritionDiabetesNote: 'Solo informativo. No es consejo médico para diabetes.',
+  fodmapTitle: 'FODMAP',
+  fodmapHint: 'Pistas de carga en la etiqueta — no son gramos de laboratorio por ración.',
+  fodmapLactose: 'Lactosa',
+  fodmapFructose: 'Fructosa',
+  fodmapFructans: 'Fructanos',
+  fodmapGos: 'GOS',
+  fodmapSorbitol: 'Sorbitol / polioles',
+  fodmapMannitol: 'Manitol',
+  fodmapHigh: 'Alto',
+  fodmapModerate: 'Moderado',
+  fodmapLow: 'Bajo',
+  fodmapNotDetected: 'No detectado',
+  fodmapUnknown: 'Desconocido',
+  fodmapDisclaimer:
+    'Solo heurística — no son valores Monash. Contrasta con tu tolerancia y consejo clínico.',
 };
 
 const ca: Record<Keys, string> = {
@@ -573,6 +617,21 @@ const ca: Record<Keys, string> = {
   nutritionHighSugar: 'Alt en sucres — compte si controles la glucosa.',
   nutritionHighCarbs: 'Alt en hidrats — útil si planifiques àpats amb diabetis.',
   nutritionDiabetesNote: 'Només informatiu. No és consell mèdic per a diabetis.',
+  fodmapTitle: 'FODMAP',
+  fodmapHint: 'Pistes de càrrega a l\'etiqueta — no són grams de laboratori per ració.',
+  fodmapLactose: 'Lactosa',
+  fodmapFructose: 'Fructosa',
+  fodmapFructans: 'Fructans',
+  fodmapGos: 'GOS',
+  fodmapSorbitol: 'Sorbitol / poliòls',
+  fodmapMannitol: 'Mannitol',
+  fodmapHigh: 'Alt',
+  fodmapModerate: 'Moderat',
+  fodmapLow: 'Baix',
+  fodmapNotDetected: 'No detectat',
+  fodmapUnknown: 'Desconegut',
+  fodmapDisclaimer:
+    'Només heurística — no són valors Monash. Contrasta amb la teva tolerància i consell clínic.',
 };
 
 const it: Record<Keys, string> = {
@@ -1299,6 +1358,21 @@ const sq: Record<Keys, string> = {
   nutritionHighSugar: "I lartë në sheqerna — kujdes nëse monitoroni glukozën.",
   nutritionHighCarbs: "I lartë në karbohidrate — i dobishëm për planifikimin me diabet.",
   nutritionDiabetesNote: "Vetëm informativ. Nuk është këshillë mjekësore për diabetin.",
+  fodmapTitle: "FODMAP",
+  fodmapHint: "Shenja ngarkese nga etiketa — jo gramë laboratori për porcion.",
+  fodmapLactose: "Laktozë",
+  fodmapFructose: "Fruktozë",
+  fodmapFructans: "Fruktane",
+  fodmapGos: "GOS",
+  fodmapSorbitol: "Sorbitol / poliole",
+  fodmapMannitol: "Mannitol",
+  fodmapHigh: "I lartë",
+  fodmapModerate: "Mesatar",
+  fodmapLow: "I ulët",
+  fodmapNotDetected: "Nuk u gjet",
+  fodmapUnknown: "I panjohur",
+  fodmapDisclaimer:
+    "Vetëm heuristikë — jo vlera Monash. Kontrolloni tolerancën dhe këshillën klinike.",
 };
 
 const sl: Record<Keys, string> = {
@@ -1443,6 +1517,21 @@ const sl: Record<Keys, string> = {
   nutritionHighSugar: "Veliko sladkorjev — previdno pri nadzoru glukoze.",
   nutritionHighCarbs: "Veliko ogljikovih hidratov — koristno pri načrtovanju z diabetesom.",
   nutritionDiabetesNote: "Samo informativno. Ni zdravniški nasvet za diabetes.",
+  fodmapTitle: "FODMAP",
+  fodmapHint: "Namigi obremenitve z etikete — ne laboratorijski grami na porcijo.",
+  fodmapLactose: "Laktoza",
+  fodmapFructose: "Fruktoza",
+  fodmapFructans: "Fruktani",
+  fodmapGos: "GOS",
+  fodmapSorbitol: "Sorbitol / polioli",
+  fodmapMannitol: "Manitol",
+  fodmapHigh: "Visoko",
+  fodmapModerate: "Zmerno",
+  fodmapLow: "Nizko",
+  fodmapNotDetected: "Ni zaznano",
+  fodmapUnknown: "Neznano",
+  fodmapDisclaimer:
+    "Samo hevristika — niso vrednosti Monash. Preverite toleranco in klinični nasvet.",
 };
 
 const lt: Record<Keys, string> = {
@@ -1587,6 +1676,21 @@ const lt: Record<Keys, string> = {
   nutritionHighSugar: "Daug cukrų — atsargiai, jei stebite gliukozę.",
   nutritionHighCarbs: "Daug angliavandenių — naudinga planuojant su diabetu.",
   nutritionDiabetesNote: "Tik informacija. Tai nėra medicininė konsultacija dėl diabeto.",
+  fodmapTitle: "FODMAP",
+  fodmapHint: "Apkrovos požymiai iš etiketės — ne laboratoriniai gramai porcijai.",
+  fodmapLactose: "Laktozė",
+  fodmapFructose: "Fruktozė",
+  fodmapFructans: "Fruktanai",
+  fodmapGos: "GOS",
+  fodmapSorbitol: "Sorbitolis / polioliai",
+  fodmapMannitol: "Manitolis",
+  fodmapHigh: "Aukšta",
+  fodmapModerate: "Vidutinė",
+  fodmapLow: "Žema",
+  fodmapNotDetected: "Neaptikta",
+  fodmapUnknown: "Nežinoma",
+  fodmapDisclaimer:
+    "Tik euristika — ne Monash vertės. Tikrinkite toleranciją ir klinikinę konsultaciją.",
 };
 
 export const translations: Record<UiLanguage, Record<Keys, string>> = {

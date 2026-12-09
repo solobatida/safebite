@@ -1,6 +1,6 @@
 import { View, Text, Image, StyleSheet } from 'react-native';
-import type { ScanResult, UiLanguage } from '@/types';
-import { t } from '@/i18n/translations';
+import type { FodmapGroupId, FodmapStatus, ScanResult, UiLanguage } from '@/types';
+import { t, type TranslationKey } from '@/i18n/translations';
 import { fonts } from '@/constants/fonts';
 import { colors, spacing } from '@/constants/theme';
 import { stripOffMarkup } from '@/lib/openFoodFacts';
@@ -9,12 +9,42 @@ const safeFace = require('../../assets/images/result-safe.png');
 const unsafeFace = require('../../assets/images/result-unsafe.png');
 const confetti = require('../../assets/images/result-confetti.png');
 
+const FODMAP_LABEL_KEYS: Record<FodmapGroupId, TranslationKey> = {
+  lactose: 'fodmapLactose',
+  fructose: 'fodmapFructose',
+  fructans: 'fodmapFructans',
+  gos: 'fodmapGos',
+  sorbitol: 'fodmapSorbitol',
+  mannitol: 'fodmapMannitol',
+};
+
+function fodmapStatusLabel(lang: UiLanguage, status: FodmapStatus): string {
+  if (status === 'high') return t(lang, 'fodmapHigh');
+  if (status === 'moderate') return t(lang, 'fodmapModerate');
+  if (status === 'low') return t(lang, 'fodmapLow');
+  if (status === 'not_detected') return t(lang, 'fodmapNotDetected');
+  return t(lang, 'fodmapUnknown');
+}
+
+function fodmapRank(status: FodmapStatus): number {
+  if (status === 'high') return 0;
+  if (status === 'moderate') return 1;
+  if (status === 'low') return 2;
+  if (status === 'unknown') return 3;
+  return 4;
+}
+
+function isFodmapPresent(status: FodmapStatus): boolean {
+  return status === 'high' || status === 'moderate' || status === 'low';
+}
+
 export function ScanResultCard({ result, lang }: { result: ScanResult; lang: UiLanguage }) {
   const inconclusive = Boolean(result.unknownReason);
   const ok = result.safe && !inconclusive;
   const count = result.matched.length;
   const cleanIngredients = stripOffMarkup(result.ingredientsText ?? '');
   const ingredientsPreview = cleanIngredients.slice(0, 220);
+  const fodmapRows = result.fodmap ?? [];
 
   const mayContain = result.mayContain ?? [];
   const detail = (() => {
@@ -134,6 +164,58 @@ export function ScanResultCard({ result, lang }: { result: ScanResult; lang: UiL
             })}
           </View>
           <Text style={styles.nutritionNote}>{t(lang, 'nutritionDiabetesNote')}</Text>
+        </View>
+      ) : null}
+
+      {fodmapRows.length > 0 ? (
+        <View style={styles.fodmapBox}>
+          <Text style={styles.fodmapTitle}>{t(lang, 'fodmapTitle')}</Text>
+          <Text style={styles.fodmapHint}>{t(lang, 'fodmapHint')}</Text>
+          <View style={styles.fodmapTable}>
+            {[...fodmapRows]
+              .sort((a, b) => fodmapRank(a.status) - fodmapRank(b.status))
+              .map((row) => (
+                <View
+                  key={row.group}
+                  style={[
+                    styles.fodmapRow,
+                    row.status === 'high'
+                      ? styles.fodmapRowHigh
+                      : row.status === 'moderate'
+                        ? styles.fodmapRowMod
+                        : row.status === 'low'
+                          ? styles.fodmapRowLow
+                          : null,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.fodmapLabel,
+                      isFodmapPresent(row.status) ? styles.fodmapLabelHot : null,
+                    ]}
+                  >
+                    {t(lang, FODMAP_LABEL_KEYS[row.group])}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.fodmapStatus,
+                      row.status === 'high'
+                        ? styles.fodmapHigh
+                        : row.status === 'moderate'
+                          ? styles.fodmapModerate
+                          : row.status === 'low'
+                            ? styles.fodmapLow
+                            : row.status === 'not_detected'
+                              ? styles.fodmapClear
+                              : styles.fodmapUnknown,
+                    ]}
+                  >
+                    {fodmapStatusLabel(lang, row.status)}
+                  </Text>
+                </View>
+              ))}
+          </View>
+          <Text style={styles.fodmapNote}>{t(lang, 'fodmapDisclaimer')}</Text>
         </View>
       ) : null}
 
@@ -345,6 +427,80 @@ const styles = StyleSheet.create({
     color: '#C2410C',
   },
   nutritionNote: {
+    marginTop: spacing.sm,
+    fontSize: 10,
+    fontFamily: fonts.regular,
+    color: colors.textMuted,
+    lineHeight: 14,
+  },
+  fodmapBox: {
+    marginTop: spacing.md,
+    width: '100%',
+    backgroundColor: '#F3F6FA',
+    borderRadius: 12,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: '#D9E2EC',
+  },
+  fodmapTitle: {
+    fontSize: 13,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+    marginBottom: 4,
+  },
+  fodmapHint: {
+    fontSize: 11,
+    fontFamily: fonts.regular,
+    color: colors.textMuted,
+    lineHeight: 15,
+    marginBottom: spacing.sm,
+  },
+  fodmapTable: {
+    width: '100%',
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: colors.white,
+  },
+  fodmapRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E4EBF2',
+    gap: 8,
+  },
+  fodmapRowHigh: {
+    backgroundColor: '#FEF2F2',
+  },
+  fodmapRowMod: {
+    backgroundColor: '#FFF7ED',
+  },
+  fodmapRowLow: {
+    backgroundColor: '#FFFBEB',
+  },
+  fodmapLabel: {
+    fontSize: 12,
+    fontFamily: fonts.regular,
+    color: colors.text,
+    flex: 1,
+  },
+  fodmapLabelHot: {
+    fontFamily: fonts.semibold,
+  },
+  fodmapStatus: {
+    fontSize: 11,
+    fontFamily: fonts.semibold,
+    textAlign: 'right',
+    maxWidth: '45%',
+  },
+  fodmapHigh: { color: '#B91C1C' },
+  fodmapModerate: { color: '#C2410C' },
+  fodmapLow: { color: '#A16207' },
+  fodmapClear: { color: '#1FA855' },
+  fodmapUnknown: { color: '#6B7280' },
+  fodmapNote: {
     marginTop: spacing.sm,
     fontSize: 10,
     fontFamily: fonts.regular,

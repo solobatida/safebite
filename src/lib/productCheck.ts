@@ -1,3 +1,4 @@
+import { analyzeFodmap } from '@/lib/fodmap';
 import { fetchProductByBarcode } from '@/lib/openFoodFacts';
 import { getDisplayLabel, loadIngredients, matchAvoidList } from '@/lib/ingredients';
 import type { MatchedIngredient, ProductLookup, ScanResult, UiLanguage } from '@/types';
@@ -235,6 +236,16 @@ function attachNutrition(result: ScanResult, product: ProductLookup): ScanResult
   return { ...result, nutrition: product.nutrition };
 }
 
+function attachFodmap(result: ScanResult, product: ProductLookup): ScanResult {
+  const text = product.ingredientsText?.trim() || result.ingredientsText?.trim() || '';
+  const tags = [...(product.allergenTags ?? []), ...(product.ingredientTags ?? [])];
+  return { ...result, fodmap: analyzeFodmap(text, tags) };
+}
+
+function enrichScan(result: ScanResult, product: ProductLookup): ScanResult {
+  return attachFodmap(attachNutrition(result, product), product);
+}
+
 async function runMatch(
   product: ProductLookup,
   avoidIds: string[],
@@ -243,7 +254,7 @@ async function runMatch(
 ): Promise<ScanResult> {
   const avoidCount = avoidIds.length;
   if (avoidCount === 0) {
-    return attachNutrition(
+    return enrichScan(
       {
         barcode,
         productName: product.name,
@@ -268,7 +279,7 @@ async function runMatch(
   ) {
     const catalog = await loadIngredients();
     const milk = catalog.find((i) => i.id === 'milk');
-    return attachNutrition(
+    return enrichScan(
       {
         barcode,
         productName: product.name,
@@ -305,7 +316,7 @@ async function runMatch(
   const collapsedTraces = await collapseMatched(mayContain, avoidIds, uiLang);
 
   if (collapsedMatched.length > 0) {
-    return attachNutrition(
+    return enrichScan(
       {
         barcode,
         productName: product.name,
@@ -322,7 +333,7 @@ async function runMatch(
   }
 
   if (collapsedTraces.length > 0) {
-    return attachNutrition(
+    return enrichScan(
       {
         barcode,
         productName: product.name,
@@ -339,7 +350,7 @@ async function runMatch(
   }
 
   if (!hasIngredientsText) {
-    return attachNutrition(
+    return enrichScan(
       {
         barcode,
         productName: product.name || barcode,
@@ -354,7 +365,7 @@ async function runMatch(
     );
   }
 
-  return attachNutrition(
+  return enrichScan(
     {
       barcode,
       productName: product.name,
@@ -412,6 +423,7 @@ export async function checkIngredientsText(
       matched: [],
       unknownReason: 'no_avoid_list',
       avoidCount: 0,
+      fodmap: analyzeFodmap(text),
     };
   }
 
@@ -425,6 +437,7 @@ export async function checkIngredientsText(
       unknownReason: 'no_ingredients',
       avoidCount: avoidIds.length,
       needsManualIngredients: true,
+      fodmap: analyzeFodmap(text),
     };
   }
 
@@ -445,5 +458,6 @@ export async function checkIngredientsText(
     mayContain: collapsedTraces,
     unknown,
     avoidCount: avoidIds.length,
+    fodmap: analyzeFodmap(text),
   };
 }

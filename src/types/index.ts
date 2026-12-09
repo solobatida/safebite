@@ -73,6 +73,29 @@ export interface ScanResult {
   needsManualIngredients?: boolean;
   /** Per-100g nutrition from Open Food Facts (when available) */
   nutrition?: ProductNutrition;
+  /** Heuristic FODMAP presence from ingredients (not quantitative) */
+  fodmap?: FodmapRow[];
+}
+
+export type FodmapGroupId =
+  | 'lactose'
+  | 'fructose'
+  | 'fructans'
+  | 'gos'
+  | 'sorbitol'
+  | 'mannitol';
+
+/** Heuristic load cue when a FODMAP group is present on the label. */
+export type FodmapLevel = 'high' | 'moderate' | 'low';
+
+export type FodmapStatus = FodmapLevel | 'not_detected' | 'unknown';
+
+export interface FodmapRow {
+  group: FodmapGroupId;
+  status: FodmapStatus;
+  /** Same as status when status is a level; kept for callers that prefer an explicit field. */
+  level?: FodmapLevel;
+  matchedTerm?: string;
 }
 
 /** Simplified per-100g nutrition for scan UI (diabetes-aware highlights). */
