@@ -7,7 +7,10 @@ export type UiLanguage =
   | 'pt'
   | 'ru'
   | 'ar'
-  | 'ca';
+  | 'ca'
+  | 'sq'
+  | 'sl'
+  | 'lt';
 
 export type IngredientCategory =
   | 'sugars'
@@ -68,6 +71,23 @@ export interface ScanResult {
   avoidCount?: number;
   /** Offer manual paste of label ingredients */
   needsManualIngredients?: boolean;
+  /** Per-100g nutrition from Open Food Facts (when available) */
+  nutrition?: ProductNutrition;
+}
+
+/** Simplified per-100g nutrition for scan UI (diabetes-aware highlights). */
+export interface ProductNutrition {
+  energyKcal?: number;
+  carbohydratesG?: number;
+  sugarsG?: number;
+  fatG?: number;
+  proteinsG?: number;
+  saltG?: number;
+  fiberG?: number;
+  /** EU-style “high sugars” (~>12.5 g/100g) or OFF nutrient level */
+  highSugars?: boolean;
+  /** Elevated carbs for diabetes awareness (~≥30 g/100g) */
+  highCarbs?: boolean;
 }
 
 export interface MatchedIngredient {
@@ -88,6 +108,7 @@ export interface ProductLookup {
   traceTags?: string[];
   /** Open Food Facts category tags e.g. en:kefir, en:yogurts */
   categoryTags?: string[];
+  nutrition?: ProductNutrition;
   /** Fetch failed (timeout/network) rather than a clean 404 */
   networkError?: boolean;
 }

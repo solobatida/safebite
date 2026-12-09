@@ -230,6 +230,11 @@ async function collapseMatched(
   return collapsed;
 }
 
+function attachNutrition(result: ScanResult, product: ProductLookup): ScanResult {
+  if (!product.nutrition) return result;
+  return { ...result, nutrition: product.nutrition };
+}
+
 async function runMatch(
   product: ProductLookup,
   avoidIds: string[],
@@ -238,16 +243,19 @@ async function runMatch(
 ): Promise<ScanResult> {
   const avoidCount = avoidIds.length;
   if (avoidCount === 0) {
-    return {
-      barcode,
-      productName: product.name,
-      ingredientsText: product.ingredientsText,
-      safe: false,
-      matched: [],
-      unknownReason: 'no_avoid_list',
-      avoidCount: 0,
-      needsManualIngredients: false,
-    };
+    return attachNutrition(
+      {
+        barcode,
+        productName: product.name,
+        ingredientsText: product.ingredientsText,
+        safe: false,
+        matched: [],
+        unknownReason: 'no_avoid_list',
+        avoidCount: 0,
+        needsManualIngredients: false,
+      },
+      product
+    );
   }
 
   const hasIngredientsText = product.ingredientsText.trim().length > 0;
@@ -260,22 +268,25 @@ async function runMatch(
   ) {
     const catalog = await loadIngredients();
     const milk = catalog.find((i) => i.id === 'milk');
-    return {
-      barcode,
-      productName: product.name,
-      ingredientsText: product.ingredientsText,
-      safe: false,
-      matched: milk
-        ? [
-            {
-              id: 'milk',
-              label: getDisplayLabel(milk, uiLang),
-              matchedTerm: 'category:dairy',
-            },
-          ]
-        : [],
-      avoidCount,
-    };
+    return attachNutrition(
+      {
+        barcode,
+        productName: product.name,
+        ingredientsText: product.ingredientsText,
+        safe: false,
+        matched: milk
+          ? [
+              {
+                id: 'milk',
+                label: getDisplayLabel(milk, uiLang),
+                matchedTerm: 'category:dairy',
+              },
+            ]
+          : [],
+        avoidCount,
+      },
+      product
+    );
   }
 
   // Tags may produce positive hits, but never declare SAFE without ingredient text
@@ -294,56 +305,68 @@ async function runMatch(
   const collapsedTraces = await collapseMatched(mayContain, avoidIds, uiLang);
 
   if (collapsedMatched.length > 0) {
-    return {
-      barcode,
-      productName: product.name,
-      ingredientsText: product.ingredientsText,
-      safe: false,
-      matched: collapsedMatched,
-      mayContain: collapsedTraces,
-      unknown,
-      avoidCount,
-      needsManualIngredients: !hasIngredientsText,
-    };
+    return attachNutrition(
+      {
+        barcode,
+        productName: product.name,
+        ingredientsText: product.ingredientsText,
+        safe: false,
+        matched: collapsedMatched,
+        mayContain: collapsedTraces,
+        unknown,
+        avoidCount,
+        needsManualIngredients: !hasIngredientsText,
+      },
+      product
+    );
   }
 
   if (collapsedTraces.length > 0) {
-    return {
-      barcode,
-      productName: product.name,
-      ingredientsText: product.ingredientsText,
-      safe: false,
-      matched: [],
-      mayContain: collapsedTraces,
-      unknown,
-      avoidCount,
-      needsManualIngredients: !hasIngredientsText,
-    };
+    return attachNutrition(
+      {
+        barcode,
+        productName: product.name,
+        ingredientsText: product.ingredientsText,
+        safe: false,
+        matched: [],
+        mayContain: collapsedTraces,
+        unknown,
+        avoidCount,
+        needsManualIngredients: !hasIngredientsText,
+      },
+      product
+    );
   }
 
   if (!hasIngredientsText) {
-    return {
-      barcode,
-      productName: product.name || barcode,
-      ingredientsText: '',
-      safe: false,
-      matched: [],
-      unknownReason: product.found ? 'no_ingredients' : 'product_not_found',
-      avoidCount,
-      needsManualIngredients: true,
-    };
+    return attachNutrition(
+      {
+        barcode,
+        productName: product.name || barcode,
+        ingredientsText: '',
+        safe: false,
+        matched: [],
+        unknownReason: product.found ? 'no_ingredients' : 'product_not_found',
+        avoidCount,
+        needsManualIngredients: true,
+      },
+      product
+    );
   }
 
-  return {
-    barcode,
-    productName: product.name,
-    ingredientsText: product.ingredientsText,
-    safe: true,
-    matched: [],
-    mayContain: [],
-    unknown,
-    avoidCount,
-  };
+  return attachNutrition(
+    {
+      barcode,
+      productName: product.name,
+      ingredientsText: product.ingredientsText,
+      safe: true,
+      matched: [],
+      mayContain: [],
+      unknown,
+      avoidCount,
+    },
+    product
+  );
 }
 
 export async function checkBarcode(

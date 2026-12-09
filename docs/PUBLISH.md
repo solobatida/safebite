@@ -67,36 +67,48 @@ Textos y guía de capturas: [`STORE_LISTING.md`](./STORE_LISTING.md)
 
 ---
 
-## 4b. Probar en web (URL pública) — opcional
+## 4b. Web pública (ya usable por cualquiera)
 
-**URL de producción:** https://solobatida-safebite.expo.app
+**Dominio propio (producción):** https://safebiteintolerance.com · https://www.safebiteintolerance.com  
+**Expo Hosting (sigue activa):** https://solobatida-safebite.expo.app  
+**Cloudflare Worker:** https://safebite.solobatida.workers.dev  
 
-### Deploy automático desde `main`
+> Guía completa de lo hecho con el dominio (Squarespace → Cloudflare Workers, Supabase, Google, QR, deploys, problemas):  
+> **[`WEB-PUBLISH-GUIDE.md`](./WEB-PUBLISH-GUIDE.md)**
 
-Hay un workflow EAS en [`.eas/workflows/deploy-web.yml`](../.eas/workflows/deploy-web.yml):
+Resumen: el dominio está registrado en **Squarespace**; el DNS y el hosting web van por **Cloudflare Workers** (`safebite` + carpeta `dist/`). No usamos Custom Domain de Expo (requería plan de pago).
 
-1. Conecta el repo en Expo: [GitHub settings del proyecto](https://expo.dev/accounts/solobatida/projects/safebite/github) → instalar la app de GitHub y vincular el repositorio.
-2. Cada **push / merge a `main`** exporta la web y la publica en producción.
-3. Los PRs pueden generar preview con [`.eas/workflows/pr-preview.yml`](../.eas/workflows/pr-preview.yml).
+### Compartir con un QR
 
-Probar el workflow a mano:
+- [`docs/assets/safebite-web-qr.png`](./assets/safebite-web-qr.png)
+- [`docs/assets/safebite-web-qr.svg`](./assets/safebite-web-qr.svg)
 
 ```bash
-npx eas-cli workflow:run .eas/workflows/deploy-web.yml
+npx qrcode -o docs/assets/safebite-web-qr.png -w 512 'https://safebiteintolerance.com'
+npx qrcode -o docs/assets/safebite-web-qr.svg 'https://safebiteintolerance.com'
 ```
 
-### Deploy manual
+### Redeploy web (Cloudflare)
+
+```bash
+npx expo export --platform web
+# Luego: MCP Cloudflare (ver guía)  O  npx wrangler deploy  (cuando haya API token)
+```
+
+### Deploy Expo Hosting (opcional / preview)
+
+Workflow EAS: [`.eas/workflows/deploy-web.yml`](../.eas/workflows/deploy-web.yml) → publica en `*.expo.app`, **no** sustituye el dominio propio.
 
 ```bash
 npx expo export --platform web
 npx eas-cli deploy --prod --dev-domain solobatida-safebite
 ```
 
-**Límites en web:** la cámara usa el escáner del navegador (EAN/UPC). Si falla, escribe el número o usa el demo.  
-Para Google Login, en Supabase → Authentication → URL Configuration añade:
-- `https://solobatida-safebite.expo.app`
-- `https://solobatida-safebite.expo.app/auth/callback`
+**Límites en web:** la cámara usa el escáner del navegador (EAN/UPC). Si falla, escribe el número o usa el demo.
 
+---
+
+## 4c. Builds nativos (Play / App Store)
 
 ```bash
 # Android (.aab para Play Store)

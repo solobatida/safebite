@@ -5,6 +5,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { createGuestSession } from '@/lib/storage';
 import { LANGUAGES } from '@/constants/languages';
 import { t } from '@/i18n/translations';
+import { getDeviceUiLanguage } from '@/i18n/deviceLanguage';
 import type { UiLanguage } from '@/types';
 import { fonts } from '@/constants/fonts';
 import { colors, spacing } from '@/constants/theme';
@@ -13,7 +14,7 @@ export default function LanguageScreen() {
   const router = useRouter();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const isGuest = mode === 'guest';
-  const [selected, setSelected] = useState<UiLanguage>('es');
+  const [selected, setSelected] = useState<UiLanguage>(() => getDeviceUiLanguage());
 
   const continueFlow = async () => {
     if (isGuest) {

@@ -20,6 +20,12 @@ function tesseractLangs(uiLang?: UiLanguage): string {
       return 'rus+eng';
     case 'ar':
       return 'ara+eng';
+    case 'sq':
+      return 'sqi+eng';
+    case 'sl':
+      return 'slv+eng';
+    case 'lt':
+      return 'lit+eng';
     case 'en':
     default:
       return 'eng';

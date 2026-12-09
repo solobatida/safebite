@@ -1,6 +1,11 @@
-import type { ProductLookup, UiLanguage } from '@/types';
+import type { ProductLookup, ProductNutrition, UiLanguage } from '@/types';
 
 const BASE = 'https://world.openfoodfacts.org/api/v2/product';
+
+/** EU reference: solids with >12.5 g sugars / 100 g are “high sugar”. */
+const HIGH_SUGARS_G_PER_100 = 12.5;
+/** Simple diabetes-awareness threshold for total carbs / 100 g. */
+const HIGH_CARBS_G_PER_100 = 30;
 
 /** Demo barcodes that work well for testing */
 export const DEMO_BARCODES = {
@@ -28,10 +33,33 @@ function langPriority(uiLang?: UiLanguage): string[] {
       return ['ru', 'en'];
     case 'ar':
       return ['ar', 'en', 'fr'];
+    case 'sq':
+      return ['sq', 'en', 'it'];
+    case 'sl':
+      return ['sl', 'en', 'de', 'it'];
+    case 'lt':
+      return ['lt', 'en', 'ru'];
     case 'en':
     default:
       return ['en', 'es', 'fr', 'de', 'it', 'pt'];
   }
+}
+
+/** OFF sometimes embeds allergen markup / entities in ingredients_text_with_allergens. */
+export function stripOffMarkup(raw: string): string {
+  let s = raw;
+  // Unescape common entities (possibly double-encoded)
+  for (let i = 0; i < 2; i++) {
+    s = s
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&');
+  }
+  s = s.replace(/<[^>]+>/g, ' ');
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 function pickLocalizedString(
@@ -41,10 +69,10 @@ function pickLocalizedString(
 ): string {
   for (const lang of langPriority(uiLang)) {
     const v = p[`${base}_${lang}`];
-    if (typeof v === 'string' && v.trim().length > 1) return v.trim();
+    if (typeof v === 'string' && v.trim().length > 1) return stripOffMarkup(v);
   }
   const plain = p[base];
-  if (typeof plain === 'string' && plain.trim().length > 1) return plain.trim();
+  if (typeof plain === 'string' && plain.trim().length > 1) return stripOffMarkup(plain);
   return '';
 }
 
@@ -54,7 +82,7 @@ function allLocalizedStrings(p: Record<string, unknown>, base: string): string[]
   for (const [k, v] of Object.entries(p)) {
     if (!k.startsWith(base)) continue;
     if (typeof v !== 'string') continue;
-    const t = v.trim();
+    const t = stripOffMarkup(v);
     if (t.length < 2) continue;
     const key = t.toLowerCase();
     if (seen.has(key)) continue;
@@ -129,7 +157,9 @@ function parseProduct(
     .map((t) => t.toLowerCase());
 
   const allergensFromIngredients =
-    typeof p.allergens_from_ingredients === 'string' ? p.allergens_from_ingredients : '';
+    typeof p.allergens_from_ingredients === 'string'
+      ? stripOffMarkup(p.allergens_from_ingredients)
+      : '';
 
   return {
     found: true,
@@ -139,6 +169,60 @@ function parseProduct(
     ingredientTags,
     traceTags: [...new Set(traceTags)],
     categoryTags: [...new Set(categoryTags)],
+    nutrition: parseNutrition(p),
+  };
+}
+
+function numField(n: Record<string, unknown>, key: string): number | undefined {
+  const v = n[key];
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) return Number(v);
+  return undefined;
+}
+
+function parseNutrition(p: Record<string, unknown>): ProductNutrition | undefined {
+  const n =
+    p.nutriments && typeof p.nutriments === 'object'
+      ? (p.nutriments as Record<string, unknown>)
+      : null;
+  if (!n) return undefined;
+
+  const energyKcal =
+    numField(n, 'energy-kcal_100g') ?? numField(n, 'energy-kcal') ?? numField(n, 'energy_100g');
+  const carbohydratesG = numField(n, 'carbohydrates_100g') ?? numField(n, 'carbohydrates');
+  const sugarsG = numField(n, 'sugars_100g') ?? numField(n, 'sugars');
+  const fatG = numField(n, 'fat_100g') ?? numField(n, 'fat');
+  const proteinsG = numField(n, 'proteins_100g') ?? numField(n, 'proteins');
+  const saltG = numField(n, 'salt_100g') ?? numField(n, 'salt');
+  const fiberG = numField(n, 'fiber_100g') ?? numField(n, 'fiber');
+
+  if (
+    energyKcal == null &&
+    carbohydratesG == null &&
+    sugarsG == null &&
+    fatG == null &&
+    proteinsG == null
+  ) {
+    return undefined;
+  }
+
+  const levels =
+    p.nutrient_levels && typeof p.nutrient_levels === 'object'
+      ? (p.nutrient_levels as Record<string, unknown>)
+      : {};
+  const offSugarsHigh = levels.sugars === 'high';
+
+  return {
+    energyKcal,
+    carbohydratesG,
+    sugarsG,
+    fatG,
+    proteinsG,
+    saltG,
+    fiberG,
+    highSugars:
+      offSugarsHigh || (sugarsG != null && sugarsG >= HIGH_SUGARS_G_PER_100) || undefined,
+    highCarbs: carbohydratesG != null && carbohydratesG >= HIGH_CARBS_G_PER_100 ? true : undefined,
   };
 }
 

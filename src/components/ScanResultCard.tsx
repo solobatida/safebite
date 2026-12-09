@@ -3,6 +3,7 @@ import type { ScanResult, UiLanguage } from '@/types';
 import { t } from '@/i18n/translations';
 import { fonts } from '@/constants/fonts';
 import { colors, spacing } from '@/constants/theme';
+import { stripOffMarkup } from '@/lib/openFoodFacts';
 
 const safeFace = require('../../assets/images/result-safe.png');
 const unsafeFace = require('../../assets/images/result-unsafe.png');
@@ -12,7 +13,8 @@ export function ScanResultCard({ result, lang }: { result: ScanResult; lang: UiL
   const inconclusive = Boolean(result.unknownReason);
   const ok = result.safe && !inconclusive;
   const count = result.matched.length;
-  const ingredientsPreview = result.ingredientsText?.trim().slice(0, 220);
+  const cleanIngredients = stripOffMarkup(result.ingredientsText ?? '');
+  const ingredientsPreview = cleanIngredients.slice(0, 220);
 
   const mayContain = result.mayContain ?? [];
   const detail = (() => {
@@ -78,8 +80,60 @@ export function ScanResultCard({ result, lang }: { result: ScanResult; lang: UiL
           <Text style={styles.ingredientsLabel}>{t(lang, 'resultIngredientsLabel')}</Text>
           <Text style={styles.ingredientsText}>
             {ingredientsPreview}
-            {result.ingredientsText.trim().length > 220 ? '…' : ''}
+            {cleanIngredients.length > 220 ? '…' : ''}
           </Text>
+        </View>
+      ) : null}
+
+      {result.nutrition ? (
+        <View style={styles.nutritionBox}>
+          <View style={styles.nutritionHeader}>
+            <Text style={styles.nutritionTitle}>{t(lang, 'nutritionTitle')}</Text>
+            <Text style={styles.nutritionPer}>{t(lang, 'nutritionPer100g')}</Text>
+          </View>
+
+          {result.nutrition.highSugars ? (
+            <Text style={styles.nutritionAlert}>{t(lang, 'nutritionHighSugar')}</Text>
+          ) : null}
+          {result.nutrition.highCarbs ? (
+            <Text style={styles.nutritionAlertMuted}>{t(lang, 'nutritionHighCarbs')}</Text>
+          ) : null}
+
+          <View style={styles.nutritionTable}>
+            {(
+              [
+                ['nutritionEnergy', result.nutrition.energyKcal, 'kcal', false],
+                ['nutritionCarbs', result.nutrition.carbohydratesG, 'g', !!result.nutrition.highCarbs],
+                ['nutritionSugars', result.nutrition.sugarsG, 'g', !!result.nutrition.highSugars],
+                ['nutritionFat', result.nutrition.fatG, 'g', false],
+                ['nutritionProtein', result.nutrition.proteinsG, 'g', false],
+                ['nutritionFiber', result.nutrition.fiberG, 'g', false],
+                ['nutritionSalt', result.nutrition.saltG, 'g', false],
+              ] as const
+            ).map(([key, value, unit, highlight]) => {
+              if (value == null) return null;
+              const rounded =
+                unit === 'kcal' ? Math.round(value) : Math.round(value * 10) / 10;
+              return (
+                <View
+                  key={key}
+                  style={[styles.nutritionRow, highlight ? styles.nutritionRowHot : null]}
+                >
+                  <Text
+                    style={[styles.nutritionLabel, highlight ? styles.nutritionLabelHot : null]}
+                  >
+                    {t(lang, key)}
+                  </Text>
+                  <Text
+                    style={[styles.nutritionValue, highlight ? styles.nutritionValueHot : null]}
+                  >
+                    {rounded} {unit}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+          <Text style={styles.nutritionNote}>{t(lang, 'nutritionDiabetesNote')}</Text>
         </View>
       ) : null}
 
@@ -210,6 +264,92 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     color: colors.text,
     lineHeight: 17,
+  },
+  nutritionBox: {
+    marginTop: spacing.md,
+    width: '100%',
+    backgroundColor: '#F7F4EF',
+    borderRadius: 12,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: '#E8DFD2',
+  },
+  nutritionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: spacing.sm,
+  },
+  nutritionTitle: {
+    fontSize: 13,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+  },
+  nutritionPer: {
+    fontSize: 11,
+    fontFamily: fonts.regular,
+    color: colors.textMuted,
+  },
+  nutritionAlert: {
+    fontSize: 12,
+    fontFamily: fonts.semibold,
+    color: '#B45309',
+    backgroundColor: '#FEF3C7',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginBottom: 6,
+    lineHeight: 16,
+  },
+  nutritionAlertMuted: {
+    fontSize: 12,
+    fontFamily: fonts.regular,
+    color: '#92400E',
+    marginBottom: spacing.sm,
+    lineHeight: 16,
+  },
+  nutritionTable: {
+    width: '100%',
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: colors.white,
+  },
+  nutritionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#EEE7DC',
+  },
+  nutritionRowHot: {
+    backgroundColor: '#FFF7ED',
+  },
+  nutritionLabel: {
+    fontSize: 12,
+    fontFamily: fonts.regular,
+    color: colors.text,
+    flex: 1,
+    paddingRight: 8,
+  },
+  nutritionLabelHot: {
+    fontFamily: fonts.semibold,
+    color: '#9A3412',
+  },
+  nutritionValue: {
+    fontSize: 12,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+  },
+  nutritionValueHot: {
+    color: '#C2410C',
+  },
+  nutritionNote: {
+    marginTop: spacing.sm,
+    fontSize: 10,
+    fontFamily: fonts.regular,
+    color: colors.textMuted,
+    lineHeight: 14,
   },
   disclaimer: {
     fontSize: 11,

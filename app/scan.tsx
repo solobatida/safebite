@@ -8,6 +8,7 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  Pressable,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter, useFocusEffect, Stack } from 'expo-router';
@@ -40,6 +41,7 @@ export default function ScanScreen() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrProgress, setOcrProgress] = useState(0);
+  const [torchOn, setTorchOn] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -60,6 +62,7 @@ export default function ScanScreen() {
           );
         }
       })();
+      return () => setTorchOn(false);
     }, [router, lang])
   );
 
@@ -69,6 +72,7 @@ export default function ScanScreen() {
       setLastCode(code);
       setLoading(true);
       setScanning(false);
+      setTorchOn(false);
       setManualIngredients('');
       setScanError(null);
       try {
@@ -116,12 +120,14 @@ export default function ScanScreen() {
     }
     setLoading(true);
     setScanError(null);
+    setScanning(false);
+    setTorchOn(false);
     try {
       const freshAvoid = await getAvoidList();
       setAvoidIds(freshAvoid);
       const res = await checkIngredientsText(text, freshAvoid, lang, {
         barcode: lastCode || manualCode,
-        productName: result?.productName || lastCode || manualCode,
+        productName: result?.productName || lastCode || manualCode || t(lang, 'manualIngredientsTitle'),
       });
       setResult(res);
     } catch (e) {
@@ -166,6 +172,22 @@ export default function ScanScreen() {
         setOcrProgress
       );
       setManualIngredients(text);
+      setScanning(false);
+      setTorchOn(false);
+      setLoading(true);
+      try {
+        const freshAvoid = await getAvoidList();
+        setAvoidIds(freshAvoid);
+        const res = await checkIngredientsText(text, freshAvoid, lang, {
+          barcode: lastCode || manualCode,
+          productName: result?.productName || lastCode || manualCode || t(lang, 'manualIngredientsPhoto'),
+        });
+        setResult(res);
+      } catch (e) {
+        setScanError(e instanceof Error ? e.message : t(lang, 'errorScan'));
+      } finally {
+        setLoading(false);
+      }
     } catch (e) {
       const msg =
         e instanceof Error && e.message === 'OCR_EMPTY'
@@ -176,11 +198,11 @@ export default function ScanScreen() {
       setOcrLoading(false);
       setOcrProgress(0);
     }
-  }, [ocrLoading, loading, lang]);
+  }, [ocrLoading, loading, lang, lastCode, manualCode, result?.productName]);
 
   const isWeb = Platform.OS === 'web';
   const canUseNativeCamera = !isWeb && permission?.granted;
-  const showManualIngredients = Boolean(result?.needsManualIngredients);
+  const showLabelFallback = scanning || Boolean(result?.needsManualIngredients) || Boolean(scanError);
 
   const goBack = () => {
     if (router.canGoBack()) {
@@ -223,14 +245,31 @@ export default function ScanScreen() {
       ) : null}
 
       {canUseNativeCamera && scanning && (
-        <CameraView
-          style={styles.camera}
-          barcodeScannerSettings={{
-            barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128'],
-          }}
-          onBarcodeScanned={({ data }) => runCheck(data)}
-        />
+        <View style={styles.cameraWrap}>
+          <CameraView
+            style={styles.camera}
+            enableTorch={torchOn}
+            barcodeScannerSettings={{
+              barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128'],
+            }}
+            onBarcodeScanned={({ data }) => runCheck(data)}
+          />
+          <Pressable
+            style={[styles.torchBtn, torchOn && styles.torchBtnOn]}
+            onPress={() => setTorchOn((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={torchOn ? t(lang, 'torchOff') : t(lang, 'torchOn')}
+          >
+            <Text style={styles.torchBtnText}>
+              {torchOn ? t(lang, 'torchOff') : t(lang, 'torchOn')}
+            </Text>
+          </Pressable>
+        </View>
       )}
+
+      {canUseNativeCamera && scanning ? (
+        <Text style={styles.lightTip}>{t(lang, 'scanLightTip')}</Text>
+      ) : null}
 
       {isWeb && scanning ? (
         <WebBarcodeScanner
@@ -238,6 +277,10 @@ export default function ScanScreen() {
           onScan={runCheck}
           hint={t(lang, 'webScanHint')}
         />
+      ) : null}
+
+      {isWeb && scanning ? (
+        <Text style={styles.lightTip}>{t(lang, 'scanLightTip')}</Text>
       ) : null}
 
       {isWeb ? (
@@ -277,12 +320,24 @@ export default function ScanScreen() {
 
       {result && <ScanResultCard result={result} lang={lang} />}
 
-      {showManualIngredients ? (
+      {showLabelFallback ? (
         <View style={styles.manualBox}>
-          <Text style={styles.manualTitle}>{t(lang, 'manualIngredientsTitle')}</Text>
-          <Text style={styles.manualHint}>{t(lang, 'manualIngredientsPhotoHint')}</Text>
+          <Text style={styles.manualTitle}>
+            {result?.needsManualIngredients
+              ? t(lang, 'manualIngredientsTitle')
+              : t(lang, 'labelPhotoTitle')}
+          </Text>
+          <Text style={styles.manualHint}>
+            {result?.needsManualIngredients
+              ? t(lang, 'manualIngredientsPhotoHint')
+              : t(lang, 'labelPhotoAlwaysHint')}
+          </Text>
           <PrimaryButton
-            label={ocrLoading ? t(lang, 'ocrReading', { pct: String(ocrProgress) }) : t(lang, 'manualIngredientsPhoto')}
+            label={
+              ocrLoading
+                ? t(lang, 'ocrReading', { pct: String(ocrProgress) })
+                : t(lang, 'manualIngredientsPhoto')
+            }
             onPress={runLabelPhoto}
             variant="secondary"
           />
@@ -316,6 +371,7 @@ export default function ScanScreen() {
             setLastCode('');
             setManualIngredients('');
             setScanError(null);
+            setTorchOn(false);
             setScanning(true);
           }}
           style={{
@@ -339,7 +395,38 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     marginBottom: spacing.sm,
   },
-  camera: { height: 220, borderRadius: 12, overflow: 'hidden' },
+  cameraWrap: {
+    height: 220,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  camera: { flex: 1 },
+  torchBtn: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  torchBtnOn: {
+    backgroundColor: 'rgba(255, 196, 0, 0.9)',
+  },
+  torchBtnText: {
+    color: colors.white,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+  },
+  lightTip: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textMuted,
+    lineHeight: 18,
+  },
   center: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   hint: { color: colors.textMuted, marginBottom: spacing.md, lineHeight: 20 },
   webBox: { marginBottom: spacing.md },

@@ -25,6 +25,7 @@ import { colors, spacing } from '@/constants/theme';
 import { supabase, supabaseEnabled } from '@/lib/supabase';
 import { getAuthErrorMessage, isEmailNotConfirmedError } from '@/lib/authErrors';
 import { t } from '@/i18n/translations';
+import { getDeviceUiLanguage } from '@/i18n/deviceLanguage';
 import type { UiLanguage } from '@/types';
 
 export default function LoginScreen() {
@@ -32,7 +33,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
-  const [uiLanguage, setUiLanguage] = useState<UiLanguage>('es');
+  const [uiLanguage, setUiLanguage] = useState<UiLanguage>(() => getDeviceUiLanguage());
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);

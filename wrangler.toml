@@ -1,0 +1,19 @@
+name = "safebite"
+main = "worker.js"
+compatibility_date = "2026-11-19"
+workers_dev = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+html_handling = "auto-trailing-slash"
+
+# Custom Domains (same setup that worked 21 nov). Do not mix with plain [[routes]] /*.
+[[routes]]
+pattern = "safebiteintolerance.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.safebiteintolerance.com"
+custom_domain = true

@@ -10,4 +10,7 @@ export const LANGUAGES: { code: UiLanguage; label: string }[] = [
   { code: 'pt', label: 'Português' },
   { code: 'ru', label: 'Русский' },
   { code: 'ar', label: 'العربية' },
+  { code: 'sq', label: 'Shqip' },
+  { code: 'sl', label: 'Slovenščina' },
+  { code: 'lt', label: 'Lietuvių' },
 ];

@@ -450,7 +450,20 @@ export async function addCustomIngredient(entry: Ingredient): Promise<void> {
   searchIndex = null;
 }
 
-const ALL_UI_LANGS: UiLanguage[] = ['en', 'it', 'fr', 'de', 'es', 'pt', 'ru', 'ar', 'ca'];
+const ALL_UI_LANGS: UiLanguage[] = [
+  'en',
+  'it',
+  'fr',
+  'de',
+  'es',
+  'pt',
+  'ru',
+  'ar',
+  'ca',
+  'sq',
+  'sl',
+  'lt',
+];
 
 /** Build labels for every UI language (same display text until translated). */
 export function labelsForAllLanguages(name: string): Ingredient['labels'] {

@@ -5,19 +5,17 @@ import { ShelfBackground } from '@/components/ShelfBackground';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { getSession, isGuestSession } from '@/lib/storage';
 import { t } from '@/i18n/translations';
+import { getDeviceUiLanguage } from '@/i18n/deviceLanguage';
 import { fonts } from '@/constants/fonts';
 import { colors, spacing } from '@/constants/theme';
 import { APP_NAME, APP_TAGLINE } from '@/constants/brand';
-import type { UiLanguage } from '@/types';
 
 const welcomeLogo = require('../assets/images/welcome-logo.png');
 const LOGO_SIZE = 188;
-/** Welcome is before language pick — Spanish default matches primary audience. */
-const DEFAULT_LANG: UiLanguage = 'es';
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const lang = DEFAULT_LANG;
+  const [lang] = useState(() => getDeviceUiLanguage());
   const [titleWidth, setTitleWidth] = useState(0);
 
   useEffect(() => {

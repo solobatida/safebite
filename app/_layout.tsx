@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -14,52 +14,35 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
-  const [authReady, setAuthReady] = useState(!supabaseEnabled);
 
   useEffect(() => {
     if (!fontsLoaded) return;
     SplashScreen.hideAsync().catch(() => undefined);
   }, [fontsLoaded]);
 
-  // Keep registered session across screens; restore from Supabase Auth storage
+  // Restore cloud session in the background — never block first paint (CF/web can hang on getSession)
   useEffect(() => {
-    if (!supabaseEnabled || !supabase) {
-      setAuthReady(true);
-      return;
-    }
+    if (!supabaseEnabled || !supabase) return;
 
     const client = supabase;
     let cancelled = false;
 
-    const syncSession = () => {
-      setTimeout(async () => {
-        try {
-          const { data } = await client.auth.getSession();
-          if (cancelled) return;
-          if (data.session?.user) {
-            clearGuestSession();
-            await ensureCloudAccountSession();
-          }
-        } finally {
-          if (!cancelled) setAuthReady(true);
-        }
-      }, 0);
+    const hydrate = async () => {
+      try {
+        const { data } = await client.auth.getSession();
+        if (cancelled || !data.session?.user) return;
+        clearGuestSession();
+        await ensureCloudAccountSession();
+      } catch {
+        // non-fatal
+      }
     };
 
-    syncSession();
+    void hydrate();
 
     const { data: sub } = client.auth.onAuthStateChange((event) => {
-      // TOKEN_REFRESHED must not wipe ingredient cache or reset active profile mid-scan
       if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
-      setTimeout(async () => {
-        if (cancelled) return;
-        try {
-          clearGuestSession();
-          await ensureCloudAccountSession();
-        } catch {
-          // non-fatal — keep existing local session
-        }
-      }, 0);
+      void hydrate();
     });
 
     return () => {
@@ -68,7 +51,8 @@ export default function RootLayout() {
     };
   }, []);
 
-  if (!fontsLoaded || !authReady) {
+  // Native: wait for fonts. Web: show UI immediately (fonts apply when ready).
+  if (Platform.OS !== 'web' && !fontsLoaded) {
     return (
       <View style={styles.boot}>
         <ActivityIndicator size="large" color={colors.primary} />
